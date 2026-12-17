@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart AI WorkSheet</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:white;font-family:Arial,sans-serif}
+header{padding:24px;text-align:center;background:#182630}
+h1{font-size:24px;margin:0 0 10px}
+main{padding:16px;max-width:700px;margin:auto}
+.card{background:#1c2b36;border-radius:16px;padding:18px;margin-bottom:15px}
+input,button{width:100%;padding:14px;margin:7px 0;border-radius:10px;font-size:16px}
+input{background:#101820;color:white;border:1px solid #52616b}
+button{background:#16865b;color:white;border:0;font-weight:bold}
+.gold{color:#e5bd72}
+.line{display:flex;justify-content:space-between;margin:12px 0;gap:12px}
+[hidden]{display:none!important}
+#status{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header>
+<h1>Smart AI WorkSheet</h1>
+<div class="gold">Terra Design İnşaat</div>
+</header>
+<main>
+<form id="login" class="card">
+<h2>Sistemə giriş</h2>
+<input id="email" type="email" placeholder="E-poçt" required>
+<input id="password" type="password" placeholder="Şifrə" required>
+<button type="submit">Daxil ol</button>
+</form>
+<section id="app" hidden>
+<h2>Əmək haqqı hesabatı</h2>
+<button id="refresh">Yenilə</button>
+<div id="workers"></div>
+<button id="logout">Çıxış</button>
+</section>
+<p id="status" role="status"></p>
+</main>
+<script>
+const db = supabase.createClient(
+'https://ezgwlnpexcmtlgryjdzx.supabase.co',
+'sb_publishable_vkZ_8i0M6BMKA6Gf5kyNXA_PHsKYHqZ'
+);
+const el = id => document.getElementById(id);
+const money = n => Number(n).toFixed(2)+' ₼';
+let version = 0;
+
+async function load(){
+const current = ++version;
+el('workers').replaceChildren();
+el('status').textContent='Yüklənir...';
+try{
+const results=await Promise.all([
+db.from('workers').select('id,full_name,daily_rate'),
+db.from('timesheets').select('worker_id,work_days,amount'),
+db.from('advances').select('worker_id,amount'),
+db.from('payments').select('worker_id,amount')
+]);
+if(current!==version)return;
+for(const r of results){
+if(r.error)throw r.error;
+}
+const [workers,times,adv,pay]=results.map(r=>r.data);
+if(results.some(r=>r.data.length>=1000)){
+throw new Error('Məlumat limiti. Səhifələmə tələb olunur.');
+}
+function sum(rows,id,key){
+return rows.filter(r=>r.worker_id===id)
+.reduce((s,r)=>s+Number(r[key]||0),0);
+}
+for(const w of workers){
+const days=sum(times,w.id,'work_days');
+const earned=sum(times,w.id,'amount');
+const advance=sum(adv,w.id,'amount');
+const paid=sum(pay,w.id,'amount');
+const card=document.createElement('div');
+card.className='card';
+const h=document.createElement('h2');
+h.textContent=w.full_name;
+card.append(h);
+const items=[
+['İş günləri',days],
+['Gündəlik tarif',money(w.daily_rate)],
+['Hesablanıb',money(earned)],
+['Avans',money(advance)],
+['Ödənilib',money(paid)],
+['Qalıq borc',money(earned-advance-paid)]
+];
+for(const [label,value] of items){
+const row=document.createElement('div');
+row.className='line';
+const a=document.createElement('span');
+const b=document.createElement('strong');
+a.textContent=label;
+b.textContent=value;
+row.append(a,b);
+card.append(row);
+}
+el('workers').append(card);
+}
+el('status').textContent=workers.length?
+'İşçi sayı: '+workers.length:
+'İşçi məlumatı tapılmadı.';
+}catch(e){
+if(current===version)
+el('status').textContent='Xəta: '+e.message;
+}
+}
+
+el('login').onsubmit=async e=>{
+e.preventDefault();
+el('status').textContent='Giriş yoxlanılır...';
+const {error}=await db.auth.signInWithPassword({
+email:el('email').value.trim(),
+password:el('password').value
+});
+el('password').value='';
+if(error)el('status').textContent='Giriş xətası: '+error.message;
+};
+el('refresh').onclick=load;
+el('logout').onclick=async()=>{
+const {error}=await db.auth.signOut();
+if(error)el('status').textContent=error.message;
+};
+db.auth.onAuthStateChange((event,session)=>{
+el('login').hidden=!!session;
+el('app').hidden=!session;
+if(session)setTimeout(load,0);
+else{
+version++;
+el('workers').replaceChildren();
+el('status').textContent='';
+}
+});
+</script>
+</body>
+</html>
