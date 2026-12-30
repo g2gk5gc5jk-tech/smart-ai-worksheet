@@ -1098,6 +1098,16 @@ html[data-theme=dark] #filters .balance-zero{color:#66b3ff}
 .day913-detail{border-top:1px dashed #c6d9d3;padding:8px 12px 8px 23px;overflow-wrap:anywhere}
 .day913-detail .day913-line{padding:0}
 .day913-detail small{color:#415b53;font-size:.9em}
+.day913.print915{display:none}
+@media print{
+ .report-paper .day913:not(.print915){display:none!important}
+ .report-paper .day913.print915{display:block!important;overflow:visible;break-inside:auto}
+ .report-paper .day913.print915 .date915{background:#e6f1ec;font-weight:bold;break-after:avoid;border-top:1px solid #afc8bc}
+ .report-paper .day913.print915 .day913-detail{padding:4px 16px;white-space:pre-wrap}
+ .report-paper .day913.print915 .day913-detail small{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+ .report-paper .day913.print915 .day913-line b{white-space:nowrap}
+ .report-paper .report-block:has(.print915){break-inside:auto}
+}
 @media print{.report-paper .day913 details>summary{display:block!important}.report-paper .day913{font-size:10pt}.day913 .day913-line{padding:4px 8px;break-inside:avoid}.day913 summary span:before,.day913 details[open] summary span:before{content:none}.day913 details:not([open]) .day913-detail{display:none}.day913-detail{break-inside:avoid}}
 .finance-day{border-top:1px solid var(--line,#83989166);margin:0;padding:0}
 .finance-day>summary{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:9px;padding:14px 0;cursor:pointer;list-style:none;line-height:1.3;font-size:18px}
@@ -1108,7 +1118,7 @@ html[data-theme=dark] #filters .balance-zero{color:#66b3ff}
 .finance-day>summary small{font-size:14px;opacity:.82;font-weight:400}
 .finance-day>summary span:last-child{text-align:right;font-size:20px;max-width:46vw;font-variant-numeric:tabular-nums}
 @media(max-width:360px){.finance-day>summary,.finance-day>summary span:last-child{font-size:16px}}
-</style><header><h1>TERRA 9.1.4 · Dizayn və İnşaat</h1><div id="date"></div></header><main><form id="login" hidden><h2>Sistemə giriş</h2><p>Giriş linki üçün şifrəni boş saxlayın. Şifrəniz varsa, onunla daxil ola bilərsiniz.</p><label>E-poçt<input id="email" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label><label>Şifrə (istəyə görə)<input type="password" autocomplete="current-password" id="pass9"></label><button type="submit" id="sendLink">Giriş linki göndər</button><small class="login-hint">Hesab bu brauzerdə yadda saxlanacaq. Yalnız şəxsi və etibarlı cihazdan istifadə edin.</small></form><p id="loginStatus" role="status" aria-live="polite">Giriş yoxlanılır…</p><style>
+</style><header><h1>TERRA 9.1.5 · Dizayn və İnşaat</h1><div id="date"></div></header><main><form id="login" hidden><h2>Sistemə giriş</h2><p>Giriş linki üçün şifrəni boş saxlayın. Şifrəniz varsa, onunla daxil ola bilərsiniz.</p><label>E-poçt<input id="email" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label><label>Şifrə (istəyə görə)<input type="password" autocomplete="current-password" id="pass9"></label><button type="submit" id="sendLink">Giriş linki göndər</button><small class="login-hint">Hesab bu brauzerdə yadda saxlanacaq. Yalnız şəxsi və etibarlı cihazdan istifadə edin.</small></form><p id="loginStatus" role="status" aria-live="polite">Giriş yoxlanılır…</p><style>
 #bar91{font-size:15px;line-height:1.45;background:#123931;color:#fff;border-radius:12px;margin:10px 0;padding:10px 14px;overflow-wrap:anywhere}
 #bar91 summary{cursor:pointer;font-weight:650}#bar91 button{font-size:16px;margin:6px 6px 0 0}#lines91 section{padding:10px;background:#203e39}
 @media print{#bar91{display:none}}
@@ -1804,6 +1814,15 @@ function expenseView913(block,t){
   }
  }
  line(panel,'Cəmi',fmt(total/100))
+ // Print a static copy so Safari never hides closed disclosure contents.
+ const printPanel=panel.cloneNode(true)
+ printPanel.classList.add('print915')
+ for(const d of printPanel.querySelectorAll('details')){
+  const date=d.querySelector('summary').firstElementChild
+  date.classList.add('date915')
+  d.replaceWith(date,...d.querySelectorAll('.day913-detail'))
+ }
+ block.append(printPanel)
 }
 function reportTables(s,from,to,type,pid,ids=null,split=16){let d=reportData(s,pid,ids),out=[],pn=id=>d.ps.find(p=>String(p.id)===String(id))?.name||'Obyekt seçilməyib',wn=id=>d.ws.find(w=>String(w.id)===String(id))?.full_name||'İşçi',sum=(arr,i)=>arr.reduce((a,r)=>a+num(r[i]),0),add=(name,heads,rows,moneyCols=[])=>out.push({name,heads,rows,moneyCols});let combined=s.combinedReport===true&&type==="all";let show=k=>type==='all'||type===k||(type==='payrollFull'&&k==='payroll')||(type==='object'&&(k==='tabel'||k==='payroll'));
 if(type==='object'){let sumOf=k=>d.rows.reduce((a,r)=>a+r[k],0);add('Obyektin yekunu',['İşləyən işçi sayı','Gün','Əvvəlki qalıq','Əmək haqqı','Avans','Ödəniş','Cəmi ödənilib',d.hasPrior?'Yekun qalıq':'Dövr qalığı'],[[d.rows.filter(r=>r.days>0).length,sumOf('days'),d.hasPrior?sumOf('old'):'—',sumOf('e'),sumOf('a'),sumOf('p'),sumOf('a')+sumOf('p'),sumOf('balance')]],[2,3,4,5,6,7]);}
@@ -1914,7 +1933,7 @@ function makePDF914(paper){
    continue
   }
   const heading=node.querySelector('h3'), table=node.querySelector('table')
-  const head=[],body=[],totals=new Set(),cols={}
+  const head=[],body=[],totals=new Set(),dates915=new Set(),cols={}
   let compact=false
   if(table){
    compact=table.matches('.compact-tabel')
@@ -1929,11 +1948,12 @@ function makePDF914(paper){
    }
    if(compact)cols[0]={cellWidth:34}
   }else{
-   for(const l of node.querySelectorAll('.day913-line')){
+   for(const l of node.querySelectorAll('.day913:not(.print915) .day913-line')){
     const detail=l.closest('.day913-detail')
-    if(detail&&!detail.closest('details').open)continue
     const label=l.firstElementChild.textContent
-    const row=[detail?'    '+label+'  '+(detail.querySelector('small')?.textContent||''):label,l.lastElementChild.textContent]
+    const desc=detail?.querySelector('small')?.textContent
+    if(l.closest('summary'))dates915.add(body.length)
+    const row=[detail?'    '+label+(desc?'\n    '+desc:''):label,l.lastElementChild.textContent]
     if(!head.length)head.push(row)
     else{if(label==='Cəmi')totals.add(body.length);body.push(row)}
    }
@@ -1947,6 +1967,7 @@ function makePDF914(paper){
     alternateRowStyles:{fillColor:'#eff6f3'},columnStyles:cols,
     didParseCell(c){
      if(cols[c.column.index]?.halign)c.cell.styles.halign='right'
+     if(c.section==='body'&&dates915.has(c.row.index))Object.assign(c.cell.styles,{fillColor:'#e4f1ec',textColor:green})
      if(c.section==='body'&&totals.has(c.row.index))Object.assign(c.cell.styles,{fillColor:'#d6ece4',textColor:green})
     }})
   y=doc.lastAutoTable.finalY+8
@@ -2637,7 +2658,7 @@ async function paint91(){
  try{q=await pending91(u)}catch{$('status91').textContent='Cihaz yaddaşı əlçatan deyil';return}
  if(u!==uid91())return
  const bad=q.filter(x=>x.err).length
- $('status91').textContent=['9.1.4',offline91?'🔴 İnternet yoxdur':sync91?'🟠 Göndərilir':'🟢 Onlayn',q.length?'Növbədə '+q.length:'',bad?'Yoxla '+bad:'',notice91||(!installed91?'Oflayn rejim hazır deyil':!saved91?'Məlumat gözlənilir':offline91?'Son nüsxə '+new Date(saved91).toLocaleString('az-AZ'):'Oflayn hazır')].filter(Boolean).join(' · ')
+ $('status91').textContent=['9.1.5',offline91?'🔴 İnternet yoxdur':sync91?'🟠 Göndərilir':'🟢 Onlayn',q.length?'Növbədə '+q.length:'',bad?'Yoxla '+bad:'',notice91||(!installed91?'Oflayn rejim hazır deyil':!saved91?'Məlumat gözlənilir':offline91?'Son nüsxə '+new Date(saved91).toLocaleString('az-AZ'):'Oflayn hazır')].filter(Boolean).join(' · ')
  $('sync91').disabled=sync91||!navigator.onLine
  if(q.length)el('p','Növbədəki qeydlər təsdiqlənənədək yekunlara daxil edilmir.',lines91)
  for(const x of q){
