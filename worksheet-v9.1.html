@@ -698,6 +698,10 @@ async function storeBusiness(r,remove=false){if(busy||!session)return;if(!['loca
  return
  }
  if(offline91||notice91.includes(`yeniləyin`))return onlineOnly91()
+ if(!remove&&businessMode==='local'&&r.type==='expense'&&!business.some(y=>y.id===r.id)){
+ const z=asRow91({p:r})
+ if(business.some(y=>matches91(z,asRow91({p:y})))&&!await askExpense911(z,false))return
+ }
  let next=remove?business.filter(x=>x.id!==r.id):[...business.filter(x=>x.id!==r.id),r];
  if(businessMode==='local'){saveLocal(next);business=next}
  else{let {id,...payload}=r;let q=remove?await db.from('business_transactions').delete().eq('id',id).eq('user_id',session.user.id):await db.from('business_transactions').upsert({id,user_id:session.user.id,payload});if(q.error)throw q.error;business=next;await load91()}
@@ -1879,7 +1883,7 @@ async function paint91(){
  try{q=await pending91(u)}catch{$('status91').textContent='Cihaz yaddaşı əlçatan deyil';return}
  if(u!==uid91())return
  const bad=q.filter(x=>x.err).length
- $('status91').textContent=[offline91?'🔴 İnternet yoxdur':sync91?'🟠 Göndərilir':'🟢 Onlayn',q.length?'Növbədə '+q.length:'',bad?'Yoxla '+bad:'',notice91||(!installed91?'Oflayn rejim hazır deyil':!saved91?'Məlumat gözlənilir':offline91?'Son nüsxə '+new Date(saved91).toLocaleString('az-AZ'):'Oflayn hazır')].filter(Boolean).join(' · ')
+ $('status91').textContent=['9.1.1',offline91?'🔴 İnternet yoxdur':sync91?'🟠 Göndərilir':'🟢 Onlayn',q.length?'Növbədə '+q.length:'',bad?'Yoxla '+bad:'',notice91||(!installed91?'Oflayn rejim hazır deyil':!saved91?'Məlumat gözlənilir':offline91?'Son nüsxə '+new Date(saved91).toLocaleString('az-AZ'):'Oflayn hazır')].filter(Boolean).join(' · ')
  $('sync91').disabled=sync91||!navigator.onLine
  if(q.length)el('p','Növbədəki qeydlər təsdiqlənənədək yekunlara daxil edilmir.',lines91)
  for(const x of q){
@@ -1948,7 +1952,30 @@ async function load91(){
  }finally{paint91()}
 }
 const asRow91=x=>{let p=x.p.payload||x.p;return {kind:p.kind||p.type||x.t,worker:p.worker||p.worker_id,site:p.site||p.project_id,day:p.day||p.work_date||p.payment_date||p.date,num:p.num??p.amount??p.work_days,category:p.category,memo:p.memo||p.notes}}
+
+const expenseText911=v=>String(v??'').normalize('NFC').trim().replace(/\s+/gu,' ').toLocaleLowerCase('az-AZ')
+function askExpense911(r,queued){
+ const box=document.createElement('dialog')
+ box.style.cssText='box-sizing:border-box;background:#1f2b2b;color:#fff;border:1px solid #62837b;border-radius:18px;padding:20px;width:min(92vw,430px);max-height:85vh;overflow:auto;margin:auto'
+ box.setAttribute('aria-labelledby','warning911')
+ const title=el('h2','Bu xərc artıq qeydə alınıb.',box)
+ title.id='warning911'
+ el('p',[shortDate(r.day),money(+r.num),r.category||'Digər',r.memo].filter(Boolean).join(' · '),box).style.overflowWrap='anywhere'
+ el('p',(queued?'Oxşar xərc göndərilmə növbəsindədir. ':'')+'Obyekt fərqli olsa da, tarix, məbləğ, kateqoriya və qeyd eynidir. Yenidən əlavə etmək istəyirsiniz?',box)
+ return new Promise(resolve=>{
+  const finish=ok=>{box.remove();resolve(ok)}
+  for(const [label,ok] of [['Xeyr, imtina et',false],['Bəli, əlavə et',true]]){
+   const b=el('button',label,box)
+   b.type='button';b.style.cssText='width:100%;margin-top:10px;color:white;background:'+(ok?'#176955':'#425250')
+   b.onclick=()=>finish(ok)
+  }
+  box.oncancel=e=>{e.preventDefault();finish(false)}
+  document.body.append(box)
+  box.showModal()
+ })
+}
 function matches91(a,b){
+ if(a.kind==='expense'&&b.kind==='expense')return a.day===b.day&&Math.round(+a.num*100)===Math.round(+b.num*100)&&expenseText911(a.category||'Digər')===expenseText911(b.category||'Digər')&&expenseText911(a.memo)===expenseText911(b.memo)
  if(a.kind!==b.kind||a.day!==b.day||(a.worker||'')!==(b.worker||''))return false
  return a.kind==='timesheets'||((a.site||'')===(b.site||'')&&+a.num===+b.num&&(a.category||'')===(b.category||'')&&(a.memo||'')===(b.memo||''))
 }
@@ -1968,12 +1995,15 @@ async function add91(t,entries){
  const s=(staff?cache91.res.sites:data.projects)?.find(i=>i.id===r.site)
  x.name=[w?.full_name||w?.name,s?.name].filter(Boolean).join(' · ')
  x.rate=w?.daily_rate
- if([...q,...batch].some(y=>matches91(r,asRow91(y))))throw Error('Oxşar qeyd artıq növbədədir. Yuxarıdakı vəziyyət sətrinə toxunun.')
+ const waiting=[...q,...batch].filter(y=>matches91(r,asRow91(y)))
+ if(waiting.length&&(r.kind!=='expense'||staff||waiting.some(y=>!y.p.id||y.err)))throw Error('Oxşar qeyd artıq növbədədir. Yuxarıdakı vəziyyət sətrinə toxunun.')
  const old=staff?(cache91.res.rows||[]):t==='business_transactions'?business:data[t]
  const same=old.filter(y=>matches91(r,staff?y:asRow91({t,p:y})))
  if(same.length&&r.kind==='timesheets')throw Error('Bu işçinin həmin gün üçün qeydi var.')
- if(same.length&&!confirm('Oxşar əməliyyat var. Ayrı əməliyyat kimi əlavə edilsin?'))return false
- x.known=same.map(y=>y.id)
+ if(r.kind==='expense'&&(same.length||waiting.length)){
+  if(!await askExpense911(r,waiting.length))return false
+ }else if(same.length&&!confirm('Oxşar əməliyyat var. Ayrı əməliyyat kimi əlavə edilsin?'))return false
+ x.known=same.map(y=>y.id).concat(waiting.map(y=>y.p.id))
  batch.push(x)
  }
  guard91(u)
