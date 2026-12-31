@@ -1125,7 +1125,7 @@ html[data-theme=dark] #filters .balance-zero{color:#66b3ff}
 .finance-day>summary small{font-size:14px;opacity:.82;font-weight:400}
 .finance-day>summary span:last-child{text-align:right;font-size:20px;max-width:46vw;font-variant-numeric:tabular-nums}
 @media(max-width:360px){.finance-day>summary,.finance-day>summary span:last-child{font-size:16px}}
-</style><header><h1>TERRA 9.1.6 · Dizayn və İnşaat</h1><div id="date"></div></header><main><form id="login" hidden><h2>Sistemə giriş</h2><p>Giriş linki üçün şifrəni boş saxlayın. Şifrəniz varsa, onunla daxil ola bilərsiniz.</p><label>E-poçt<input id="email" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label><label>Şifrə (istəyə görə)<input type="password" autocomplete="current-password" id="pass9"></label><button type="submit" id="sendLink">Giriş linki göndər</button><small class="login-hint">Hesab bu brauzerdə yadda saxlanacaq. Yalnız şəxsi və etibarlı cihazdan istifadə edin.</small></form><p id="loginStatus" role="status" aria-live="polite">Giriş yoxlanılır…</p><style>
+</style><header><h1>TERRA 9.1.7 · Dizayn və İnşaat</h1><div id="date"></div></header><main><form id="login" hidden><h2>Sistemə giriş</h2><p>Giriş linki üçün şifrəni boş saxlayın. Şifrəniz varsa, onunla daxil ola bilərsiniz.</p><label>E-poçt<input id="email" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label><label>Şifrə (istəyə görə)<input type="password" autocomplete="current-password" id="pass9"></label><button type="submit" id="sendLink">Giriş linki göndər</button><small class="login-hint">Hesab bu brauzerdə yadda saxlanacaq. Yalnız şəxsi və etibarlı cihazdan istifadə edin.</small></form><p id="loginStatus" role="status" aria-live="polite">Giriş yoxlanılır…</p><style>
 #bar91{font-size:15px;line-height:1.45;background:#123931;color:#fff;border-radius:12px;margin:10px 0;padding:10px 14px;overflow-wrap:anywhere}
 #bar91 summary{cursor:pointer;font-weight:650}#bar91 button{font-size:16px;margin:6px 6px 0 0}#lines91 section{padding:10px;background:#203e39}
 @media print{#bar91{display:none}}
@@ -1820,7 +1820,8 @@ function expenseView913(block,t){
    if(desc.length)el('small',desc.join(' · '),detail)
   }
  }
- line(panel,'Cəmi',fmt(total/100))
+ if(t.breakdown){for(const [label,c] of t.breakdown)line(panel,label,fmt(c/100))}
+ else line(panel,'Cəmi',fmt(total/100))
  // Print a static copy so Safari never hides closed disclosure contents.
  const printPanel=panel.cloneNode(true)
  printPanel.classList.add('print915')
@@ -1837,36 +1838,51 @@ if(show('tabel')){let ds=reportDateList(from,to);for(let o=0;o<ds.length;o+=spli
 if(show('payroll')){let rows=d.rows.map(x=>[x.w.full_name,x.days,d.hasPrior?x.old:'—',x.e,x.a,x.p,x.a+x.p,x.balance]);if(!combined)add('Əmək haqqı',['İşçi','Gün','Əvvəlki qalıq','Əmək haqqı','Avans','Ödəniş','Cəmi ödənilib',d.hasPrior?'Yekun qalıq':'Dövr qalığı'],[...rows,['Cəmi',sum(rows,1),d.hasPrior?sum(rows,2):'—',...Array.from({length:5},(_,i)=>sum(rows,3+i))]],[2,3,4,5,6,7]);for(let [name,arr] of [['Avanslar',d.ad],['Ödənişlər',d.pa]])add(name,['Tarix','İşçi','Obyekt','Məbləğ','Qeyd'],arr.map(r=>[shortDate(r.payment_date),wn(r.worker_id),pn(r.project_id),num(r.amount),r.notes||'']),[3])}
 if(type==='projects'||(type==='all'&&Array.isArray(s.business)&&s.expensesReady!==false)){
  if(!Array.isArray(s.business))throw Error('Bu arxivdə xərc məlumatları saxlanılmayıb.');
- const items=d.br.filter(r=>r.type==='expense'&&r.date>=from&&r.date<=to);
- const cents=r=>Math.round(num(r.amount)*100);
- const total=items.reduce((n,r)=>n+cents(r),0)/100;
- const detail=r=>{
-  const payroll=r.source==='advances'||r.source==='payments';
-  const kind=payroll?(r.source==='advances'?'Avans':'İşçiyə ödəniş'):r.category||'—';
-  const note=payroll?(r.notes||'').replace(/^(?:Avans|Əmək haqqı ödənişi)(?: · |$)/,''):r.notes;
-  const description=[...(r.tags||[]),note].filter(Boolean).join(' · ');
-  return [shortDate(r.date),kind,description||'—',cents(r)/100]
- };
- const heads=['Tarix','Xərc növü','Qeyd','Məbləğ (₼)'];
- items.sort((a,b)=>a.date.localeCompare(b.date));
- if(pid==='all'){
-  const groups=new Map(d.ps.map(p=>[String(p.id),{name:p.name,entries:[],cost:0}]));
-  for(const r of items){
-   const key=String(r.project_id||'');
-   if(!groups.has(key))groups.set(key,{name:key?(r.project_name&&r.project_name!=='Obyekt seçilməyib'?r.project_name:'Silinmiş obyekt'):'Obyekt seçilməyib',entries:[],cost:0});
-   const g=groups.get(key);g.entries.push(r);g.cost+=cents(r)
-  }
-  const list=[...groups].sort(([a,x],[b,y])=>!a?1:!b?-1:x.name.localeCompare(y.name,'az'));
-  let serial=0;
-  for(const [,g] of list){
-   if(!g.entries.length)continue;
-   const sheetName=(++serial+' - '+g.name.replace(/[<>:"/\\|?*\[\]\x00-\x1f]/g,'-')).slice(0,31).replace(/[\s'\uD800-\uDBFF]+$/g,'');
-   out.push({name:'Xərclər · '+g.name,sheetName,heads,rows:[...g.entries.map(detail),['Cəmi','','',g.cost/100]],moneyCols:[3],costTable:true,days913:expenseDays913(g.entries)})
-  }
-  add('Obyektlər üzrə yekun',['Obyekt','Yekun xərc (₼)'],[...list.map(([,g])=>[g.name,g.cost/100]),['ÜMUMİ YEKUN',total]],[1])
- }else{
-  add('Xərclər · '+pn(pid),heads,[...items.map(detail),['Cəmi','','',total]],[3]);out.at(-1).sheetName='Xərclər';out.at(-1).costTable=true;out.at(-1).days913=expenseDays913(items)
+ // Project costs use earned wages, independent of when they were paid.
+ const cents=r=>Math.round(num(r.amount)*100)
+ const groups=new Map()
+ function group(r){
+  const key=String(r.project_id||'')
+  if(!groups.has(key))groups.set(key,{name:key?(d.ps.find(p=>String(p.id)===key)?.name||r.project_name||'Silinmiş obyekt'):'Obyekt seçilməyib',entries:[],other:0,labor:0})
+  return groups.get(key)
  }
+ if(pid==='all')d.ps.forEach(p=>group({project_id:p.id}))
+ else group({project_id:pid})
+ for(const r of d.br){
+  if(r.type!=='expense'||r.date<from||r.date>to||['advances','payments'].includes(r.source))continue
+  const g=group(r)
+  g.entries.push(r);g.other+=cents(r)
+ }
+ const workers=new Map(d.ws.map(w=>[w.id,w]))
+ for(const r of d.ts){
+  if(!r.work_date||r.work_date<from||r.work_date>to)continue
+  const w=workers.get(r.worker_id),amount=earned(r,w)
+  if(!amount)continue
+  const g=group(r)
+  g.labor+=Math.round(amount*100)
+  g.entries.push({date:r.work_date,type:'expense',amount,category:'İşçilik',notes:(w?.full_name||'İşçi')+' · '+fmtDays(daysWorked(r))+' gün'})
+ }
+ const list=[...groups].sort(([a,x],[b,y])=>!a?1:!b?-1:x.name.localeCompare(y.name,'az'))
+ const allCosts=list.flatMap(([,g])=>g.entries)
+ const summary=[],heads=['Tarix','Xərc növü','Qeyd','Məbləğ (₼)']
+ let other=0,labor=0,serial=0
+ for(const [,g] of list){
+  other+=g.other;labor+=g.labor
+  summary.push([g.name,g.other/100,g.labor/100,(g.other+g.labor)/100])
+  if(!g.entries.length&&pid==='all')continue
+  const sheetName=pid==='all'?(++serial+' - '+g.name.replace(/[<>:"/\\|?*\[\]\x00-\x1f]/g,'-')).slice(0,31).replace(/[\s'\uD800-\uDBFF]+$/g,''):'Xərclər'
+  const rows=g.entries.sort((a,b)=>a.date.localeCompare(b.date)).map(r=>[shortDate(r.date),r.category||'—',[...(r.tags||[]),r.notes].filter(Boolean).join(' · ')||'—',cents(r)/100])
+  const breakdown=[['Digər xərclər',g.other],['İşçilik',g.labor],['Yekun xərc',g.other+g.labor]]
+  rows.push(...breakdown.map(([label,c])=>[label,'','',c/100]))
+  out.push({name:'Xərclər · '+g.name,sheetName,heads,rows,moneyCols:[3],costTable:true,days913:expenseDays913(g.entries),breakdown})
+ }
+ if(pid==='all')summary.push(['ÜMUMİ YEKUN',other/100,labor/100,(other+labor)/100])
+ add('Obyektlər üzrə yekun',['Obyekt','Digər xərclər (₼)','İşçilik (₼)','Yekun xərc (₼)'],summary,[1,2,3])
+ if(type==='projects'){
+  const byDay=expenseDays913(allCosts).map(g=>[shortDate(g.date),g.cents/100])
+  out.unshift({name:'Günlər üzrə xərclər',heads:['Tarix','İşçilik daxil xərc (₼)'],rows:[...byDay,['Cəmi',(other+labor)/100]],moneyCols:[1],excelOnly913:pid!=='all'})
+ }
+
 }
 if(type==='financial'){
  if(!Array.isArray(s.business)||s.expensesReady===false)throw Error('Maliyyə məlumatları tam yüklənməyib.');
@@ -1885,7 +1901,7 @@ if(type==='financial'){
 }
 if(show('finance')){let income=d.br.filter(r=>r.type==='income').reduce((a,r)=>a+num(r.amount),0),expenses=d.br.filter(r=>r.type==='expense').reduce((a,r)=>a+num(r.amount),0);add('Maliyyə yekunu',['Gəlir','Xərc','Balans'],[[income,expenses,income-expenses]],[0,1,2]);add('Gəlir və xərclər',businessHeaders,businessExportRows(s.previewPreserveOrder?d.br:[...d.br].sort((a,b)=>b.date.localeCompare(a.date))),[7])}
 if(type==='object'){let order=t=>t.name==='Obyektin yekunu'?0:t.name==='Əmək haqqı'?1:t.name.startsWith('Tabel')?2:3;out.sort((a,b)=>order(a)-order(b))}
-if(['financial','finance','all','projects'].includes(type)&&Array.isArray(s.business)&&s.expensesReady!==false){
+if(['financial','finance','all'].includes(type)&&Array.isArray(s.business)&&s.expensesReady!==false){
  const days=expenseDays913(d.br.filter(r=>r.date>=from&&r.date<=to))
  const financial=out.find(t=>t.heads===businessHeaders)
  if(financial)financial.days913=days
@@ -1896,7 +1912,7 @@ if(['financial','finance','all','projects'].includes(type)&&Array.isArray(s.busi
 }
 return {tables:out,hasPrior:d.hasPrior}}
 function reportTotalRow(t,r){
- return t.name==='Obyektlər üzrə yekun'?r===t.rows.at(-1):r[0]==='Cəmi'
+ return t.breakdown?r===t.rows.at(-1):t.name==='Obyektlər üzrə yekun'?r===t.rows.at(-1):r[0]==='Cəmi'
 }
 function reportCaption(s,from,to,pid){if(s.previewCaption)return s.previewCaption;return periodLabel(from,to)+' · '+(pid==='all'?'Bütün obyektlər':s.projects?.find(p=>String(p.id)===pid)?.name||'Obyekt seçilməyib')}
 function editSheetCell(t,i,j,done){
@@ -1977,7 +1993,7 @@ function makePDF914(paper){
     if(l.closest('summary'))dates915.add(body.length)
     const row=[detail?'    '+label+(desc?'\n    '+desc:''):label,l.lastElementChild.textContent]
     if(!head.length)head.push(row)
-    else{if(label==='Cəmi')totals.add(body.length);body.push(row)}
+    else{if(!detail&&(label==='Cəmi'||label==='Yekun xərc'))totals.add(body.length);body.push(row)}
    }
    cols[1]={halign:'right',cellWidth:55}
   }
@@ -2093,7 +2109,12 @@ function showReport(s,from,to,type,pid,ids=null,mode='pdf',action=null){
     const summary=pick('Obyektlər üzrə yekun')||{name:'Obyektlər üzrə yekun',heads:['Obyekt','Yekun xərc (₼)'],moneyCols:[1],rows:[[s.projects?.find(p=>String(p.id)===String(pid))?.name||'Obyekt seçilməyib',cost/100]]}
     tables=[...tables.filter(t=>t.name.startsWith('Tabel')),{cards,ready},payments,...(ready?[summary,...costs]:[])]
    }
+   let explained917=false
    for(let t of tables){
+    if(!explained917&&(t.costTable||t.name==='Obyektlər üzrə yekun'||(type==='projects'&&!t.excelOnly913))){
+     el('p','Obyektin yekun xərcinə tabel üzrə hesablanan işçilik daxildir. İşçiyə verilmiş avans və ödənişlər təkrar əlavə edilmir.',paper).className='report-note'
+     explained917=true
+    }
     if(t.cards){
      if(!t.ready){el('p','Maliyyə məlumatları mövcud deyil. Xərclər və balans göstərilmir.',paper);continue}
      const strip=el('div',null,paper);strip.className='summary916'
@@ -2709,7 +2730,7 @@ async function paint91(){
  try{q=await pending91(u)}catch{$('status91').textContent='Cihaz yaddaşı əlçatan deyil';return}
  if(u!==uid91())return
  const bad=q.filter(x=>x.err).length
- $('status91').textContent=['9.1.6',offline91?'🔴 İnternet yoxdur':sync91?'🟠 Göndərilir':'🟢 Onlayn',q.length?'Növbədə '+q.length:'',bad?'Yoxla '+bad:'',notice91||(!installed91?'Oflayn rejim hazır deyil':!saved91?'Məlumat gözlənilir':offline91?'Son nüsxə '+new Date(saved91).toLocaleString('az-AZ'):'Oflayn hazır')].filter(Boolean).join(' · ')
+ $('status91').textContent=['9.1.7',offline91?'🔴 İnternet yoxdur':sync91?'🟠 Göndərilir':'🟢 Onlayn',q.length?'Növbədə '+q.length:'',bad?'Yoxla '+bad:'',notice91||(!installed91?'Oflayn rejim hazır deyil':!saved91?'Məlumat gözlənilir':offline91?'Son nüsxə '+new Date(saved91).toLocaleString('az-AZ'):'Oflayn hazır')].filter(Boolean).join(' · ')
  $('sync91').disabled=sync91||!navigator.onLine
  if(q.length)el('p','Növbədəki qeydlər təsdiqlənənədək yekunlara daxil edilmir.',lines91)
  for(const x of q){
