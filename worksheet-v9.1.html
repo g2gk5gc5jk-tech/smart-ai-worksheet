@@ -1098,6 +1098,13 @@ html[data-theme=dark] #filters .balance-zero{color:#66b3ff}
 .day913-detail{border-top:1px dashed #c6d9d3;padding:8px 12px 8px 23px;overflow-wrap:anywhere}
 .day913-detail .day913-line{padding:0}
 .day913-detail small{color:#415b53;font-size:.9em}
+.summary916{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0;break-inside:avoid}
+.summary916>div{background:#edf6f2;border-top:3px solid currentColor;padding:12px;overflow-wrap:anywhere}
+.summary916 span,.summary916 strong{display:block;font-size:21px;font-weight:700}
+.summary916 strong{font-size:30px;font-variant-numeric:tabular-nums}
+.summary916 small{color:#455d56;font-size:14px}
+@media screen and (max-width:680px){.summary916{grid-template-columns:1fr}.summary916>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.summary916 strong{font-size:24px}.summary916 small{width:100%}}
+@media print{.summary916{print-color-adjust:exact;-webkit-print-color-adjust:exact}.summary916 span{font-size:15pt}.summary916 strong{font-size:21pt}.summary916 small{font-size:10pt}}
 .day913.print915{display:none}
 @media print{
  .report-paper .day913:not(.print915){display:none!important}
@@ -1118,7 +1125,7 @@ html[data-theme=dark] #filters .balance-zero{color:#66b3ff}
 .finance-day>summary small{font-size:14px;opacity:.82;font-weight:400}
 .finance-day>summary span:last-child{text-align:right;font-size:20px;max-width:46vw;font-variant-numeric:tabular-nums}
 @media(max-width:360px){.finance-day>summary,.finance-day>summary span:last-child{font-size:16px}}
-</style><header><h1>TERRA 9.1.5 · Dizayn və İnşaat</h1><div id="date"></div></header><main><form id="login" hidden><h2>Sistemə giriş</h2><p>Giriş linki üçün şifrəni boş saxlayın. Şifrəniz varsa, onunla daxil ola bilərsiniz.</p><label>E-poçt<input id="email" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label><label>Şifrə (istəyə görə)<input type="password" autocomplete="current-password" id="pass9"></label><button type="submit" id="sendLink">Giriş linki göndər</button><small class="login-hint">Hesab bu brauzerdə yadda saxlanacaq. Yalnız şəxsi və etibarlı cihazdan istifadə edin.</small></form><p id="loginStatus" role="status" aria-live="polite">Giriş yoxlanılır…</p><style>
+</style><header><h1>TERRA 9.1.6 · Dizayn və İnşaat</h1><div id="date"></div></header><main><form id="login" hidden><h2>Sistemə giriş</h2><p>Giriş linki üçün şifrəni boş saxlayın. Şifrəniz varsa, onunla daxil ola bilərsiniz.</p><label>E-poçt<input id="email" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label><label>Şifrə (istəyə görə)<input type="password" autocomplete="current-password" id="pass9"></label><button type="submit" id="sendLink">Giriş linki göndər</button><small class="login-hint">Hesab bu brauzerdə yadda saxlanacaq. Yalnız şəxsi və etibarlı cihazdan istifadə edin.</small></form><p id="loginStatus" role="status" aria-live="polite">Giriş yoxlanılır…</p><style>
 #bar91{font-size:15px;line-height:1.45;background:#123931;color:#fff;border-radius:12px;margin:10px 0;padding:10px 14px;overflow-wrap:anywhere}
 #bar91 summary{cursor:pointer;font-weight:650}#bar91 button{font-size:16px;margin:6px 6px 0 0}#lines91 section{padding:10px;background:#203e39}
 @media print{#bar91{display:none}}
@@ -1928,6 +1935,21 @@ function makePDF914(paper){
   for(const l of lines){room(size*.44);doc.text(l,10,y);y+=size*.44}
  }
  for(const node of paper.children){
+  if(node.matches('.summary916')){
+   room(32)
+   Array.from(node.children).forEach((card,i)=>{
+    const x=10+i*93.5, color=card.dataset.color
+    doc.setFillColor('#edf6f2').rect(x,y-3,90,26,'F')
+    doc.setFillColor(color).rect(x,y-3,90,1,'F')
+    doc.setTextColor(color).setFontSize(15).text(card.children[0].textContent,x+4,y+4)
+    const val=card.children[1].textContent
+    doc.setFontSize(22)
+    doc.setFontSize(Math.min(22,22*81/doc.getTextWidth(val))).text(val,x+4,y+14)
+    if(card.children[2])doc.setFontSize(10).setTextColor(ink).text(card.children[2].textContent,x+4,y+20,{maxWidth:82})
+   })
+   y+=31
+   continue
+  }
   if(!node.matches('.report-block')){
    line(node.textContent,node.matches('.report-brand')?17:node.matches('h2')?14:10,node.matches('.report-brand')?green:ink)
    continue
@@ -2051,7 +2073,36 @@ function showReport(s,from,to,type,pid,ids=null,mode='pdf',action=null){
    else if(s.payrollOpeningAfter&&type!=='finance'&&type!=='financial'&&type!=='projects')el('p','Əmək haqqı '+shortDate(s.payrollOpeningAfter)+' tarixindən sonrakı qeydlər əsasında hesablanıb.',paper).className='report-note';
    if(!hasPrior&&type!=='finance'&&type!=='financial'&&type!=='projects')el('p','Bu arxivdə obyekt üzrə əvvəlki qalıq saxlanılmayıb; dövr qalığı göstərilir.',paper).className='report-note';
    if(s.version!==41&&['all','finance','financial'].includes(type))el('p','Əvvəlki arxiv: maliyyə bölməsi ilkin saxlanmış vəziyyətdə göstərilir.',paper).className='report-note';
+   if(type==='all'){
+    const pick=name=>tables.find(t=>t.name===name)
+    const pay=pick('Ödənişlər'),adv=pick('Avanslar')
+    const payments={name:'Ödənişlər',heads:['Tarix','İşçi','Obyekt','Növ','Məbləğ','Qeyd'],moneyCols:[4],
+     rows:[...(adv?.rows||[]).map(r=>[...r.slice(0,3),'İşçiyə avans',...r.slice(3)]),...(pay?.rows||[]).map(r=>[...r.slice(0,3),'Ödəniş',...r.slice(3)])]}
+    const ready=Array.isArray(s.business)&&s.expensesReady!==false
+    const rr=ready?s.business.filter(r=>projectMatch(r,pid)&&r.date>=from&&r.date<=to):[]
+    let advance=0,income=0,cost=0
+    for(const r of rr){
+     const c=Math.round(num(r.amount)*100)
+     if(r.type==='expense')cost+=c
+     if(r.type==='income'){income+=c;if(r.category==='Avans')advance+=c}
+    }
+    const fmt=c=>(c/100).toFixed(2).replace('.',',')+' ₼'
+    const balance=income-cost
+    const cards=[['Avans',fmt(advance),'#11634f'],['Xərclər',fmt(cost),'#a3323c'],['Balans',fmt(balance),balance<0?'#a3323c':'#144864',income!==advance?'O cümlədən digər gəlirlər  '+fmt(income-advance):'']]
+    const costs=tables.filter(t=>t.costTable)
+    const summary=pick('Obyektlər üzrə yekun')||{name:'Obyektlər üzrə yekun',heads:['Obyekt','Yekun xərc (₼)'],moneyCols:[1],rows:[[s.projects?.find(p=>String(p.id)===String(pid))?.name||'Obyekt seçilməyib',cost/100]]}
+    tables=[...tables.filter(t=>t.name.startsWith('Tabel')),{cards,ready},payments,...(ready?[summary,...costs]:[])]
+   }
    for(let t of tables){
+    if(t.cards){
+     if(!t.ready){el('p','Maliyyə məlumatları mövcud deyil. Xərclər və balans göstərilmir.',paper);continue}
+     const strip=el('div',null,paper);strip.className='summary916'
+     for(const [label,value,color,note] of t.cards){
+      const card=el('div',null,strip);card.style.color=card.dataset.color=color
+      el('span',label,card);el('strong',value,card);if(note)el('small',note,card)
+     }
+     continue
+    }
     if(t.excelOnly913)continue
     let block=el('div',null,paper);block.className='report-block';if(t.costTable)block.classList.add('cost-table');if(!t.continuation)el('h3',t.name,block);
     if(t.days913){expenseView913(block,t);continue}
@@ -2658,7 +2709,7 @@ async function paint91(){
  try{q=await pending91(u)}catch{$('status91').textContent='Cihaz yaddaşı əlçatan deyil';return}
  if(u!==uid91())return
  const bad=q.filter(x=>x.err).length
- $('status91').textContent=['9.1.5',offline91?'🔴 İnternet yoxdur':sync91?'🟠 Göndərilir':'🟢 Onlayn',q.length?'Növbədə '+q.length:'',bad?'Yoxla '+bad:'',notice91||(!installed91?'Oflayn rejim hazır deyil':!saved91?'Məlumat gözlənilir':offline91?'Son nüsxə '+new Date(saved91).toLocaleString('az-AZ'):'Oflayn hazır')].filter(Boolean).join(' · ')
+ $('status91').textContent=['9.1.6',offline91?'🔴 İnternet yoxdur':sync91?'🟠 Göndərilir':'🟢 Onlayn',q.length?'Növbədə '+q.length:'',bad?'Yoxla '+bad:'',notice91||(!installed91?'Oflayn rejim hazır deyil':!saved91?'Məlumat gözlənilir':offline91?'Son nüsxə '+new Date(saved91).toLocaleString('az-AZ'):'Oflayn hazır')].filter(Boolean).join(' · ')
  $('sync91').disabled=sync91||!navigator.onLine
  if(q.length)el('p','Növbədəki qeydlər təsdiqlənənədək yekunlara daxil edilmir.',lines91)
  for(const x of q){
