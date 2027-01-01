@@ -1125,7 +1125,7 @@ html[data-theme=dark] #filters .balance-zero{color:#66b3ff}
 .finance-day>summary small{font-size:14px;opacity:.82;font-weight:400}
 .finance-day>summary span:last-child{text-align:right;font-size:20px;max-width:46vw;font-variant-numeric:tabular-nums}
 @media(max-width:360px){.finance-day>summary,.finance-day>summary span:last-child{font-size:16px}}
-</style><header><h1>TERRA 9.1.7 · Dizayn və İnşaat</h1><div id="date"></div></header><main><form id="login" hidden><h2>Sistemə giriş</h2><p>Giriş linki üçün şifrəni boş saxlayın. Şifrəniz varsa, onunla daxil ola bilərsiniz.</p><label>E-poçt<input id="email" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label><label>Şifrə (istəyə görə)<input type="password" autocomplete="current-password" id="pass9"></label><button type="submit" id="sendLink">Giriş linki göndər</button><small class="login-hint">Hesab bu brauzerdə yadda saxlanacaq. Yalnız şəxsi və etibarlı cihazdan istifadə edin.</small></form><p id="loginStatus" role="status" aria-live="polite">Giriş yoxlanılır…</p><style>
+</style><header><h1>TERRA 9.1.8 · Dizayn və İnşaat</h1><div id="date"></div></header><main><form id="login" hidden><h2>Sistemə giriş</h2><p>Giriş linki üçün şifrəni boş saxlayın. Şifrəniz varsa, onunla daxil ola bilərsiniz.</p><label>E-poçt<input id="email" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label><label>Şifrə (istəyə görə)<input type="password" autocomplete="current-password" id="pass9"></label><button type="submit" id="sendLink">Giriş linki göndər</button><small class="login-hint">Hesab bu brauzerdə yadda saxlanacaq. Yalnız şəxsi və etibarlı cihazdan istifadə edin.</small></form><p id="loginStatus" role="status" aria-live="polite">Giriş yoxlanılır…</p><style>
 #bar91{font-size:15px;line-height:1.45;background:#123931;color:#fff;border-radius:12px;margin:10px 0;padding:10px 14px;overflow-wrap:anywhere}
 #bar91 summary{cursor:pointer;font-weight:650}#bar91 button{font-size:16px;margin:6px 6px 0 0}#lines91 section{padding:10px;background:#203e39}
 @media print{#bar91{display:none}}
@@ -1265,7 +1265,28 @@ function paymentForm(v,editType=null,r=null){
   }else if(confirm(r?'Dəyişikliklər yadda saxlanılsın?':'Məbləği yadda saxlamaq?'))save(typ,edited,r?.id)
  }
 }
-function snapshot(from=start,to=end){const inPeriod=d=>d>=from&&d<=to;return {version:41,payrollOpeningAfter:payrollResetCutoff(from)||null,finance_by_project:Object.fromEntries(['',...data.projects.map(p=>String(p.id))].map(id=>[id,finance(id,from,to)])),business:businessRows().filter(r=>inPeriod(r.date)).map(r=>({...r,project_name:projectNameSafe(r.project_id)})),workers:data.workers,projects:data.projects,timesheets:data.timesheets.filter(r=>inPeriod(r.work_date)),advances:data.advances.filter(r=>inPeriod(r.payment_date)),payments:data.payments.filter(r=>inPeriod(r.payment_date)),finance:finance(null,from,to)}}async function exportExcel(s=snapshot(),from=start,to=end){try{if(!window.ExcelJS)return msg('Excel kitabxanası yüklənmədi.');let b=new ExcelJS.Workbook(),ws=s.workers||[],ps=s.projects||[],wn=id=>ws.find(w=>w.id===id)?.full_name||'',pn=id=>ps.find(p=>p.id===id)?.name||'';
+// Freeze the opening amounts in cents so archived reports stay reproducible.
+function opening918(entries,from){
+ const projects=Object.create(null);let total=0
+ for(const r of entries){
+  if(!r.date||r.date>=from)continue
+  const key=String(r.project_id||''),c=(r.type==='income'?1:-1)*Math.round(num(r.amount)*100)
+  projects[key]=(projects[key]||0)+c;total+=c
+ }
+ return {total,projects}
+}
+function reportBalance918(s,pid,rows){
+ const base=s.previewPreserveOrder?null:s.opening918
+ const opening=!base?null:pid==='all'?base.total:(base.projects[pid]??0)
+ let income=0,cost=0,advance=0
+ for(const r of rows){
+  const c=Math.round(num(r.amount)*100)
+  if(r.type==='income'){income+=c;if(r.category==='Avans')advance+=c}
+  else if(r.type==='expense')cost+=c
+ }
+ return {opening,income,cost,advance,balance:(opening??0)+income-cost}
+}
+function snapshot(from=start,to=end){const entries=businessRows(),inPeriod=d=>d>=from&&d<=to;return {version:41,opening918:opening918(entries,from),payrollOpeningAfter:payrollResetCutoff(from)||null,finance_by_project:Object.fromEntries(['',...data.projects.map(p=>String(p.id))].map(id=>[id,finance(id,from,to)])),business:entries.filter(r=>inPeriod(r.date)).map(r=>({...r,project_name:projectNameSafe(r.project_id)})),workers:data.workers,projects:data.projects,timesheets:data.timesheets.filter(r=>inPeriod(r.work_date)),advances:data.advances.filter(r=>inPeriod(r.payment_date)),payments:data.payments.filter(r=>inPeriod(r.payment_date)),finance:finance(null,from,to)}}async function exportExcel(s=snapshot(),from=start,to=end){try{if(!window.ExcelJS)return msg('Excel kitabxanası yüklənmədi.');let b=new ExcelJS.Workbook(),ws=s.workers||[],ps=s.projects||[],wn=id=>ws.find(w=>w.id===id)?.full_name||'',pn=id=>ps.find(p=>p.id===id)?.name||'';
 function color(i){let h=((i*67+150)%360)/60,c=.55*(1-Math.abs(2*.86-1)),x=c*(1-Math.abs(h%2-1)),m=.86-c/2;let rgb=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][Math.floor(h)];return 'FF'+rgb.map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('').toUpperCase()}
 function add(name,heads,rows,mon=[]){let sh=b.addWorksheet(name,{views:[{state:'frozen',xSplit:name==='Tabel'?1:0,ySplit:4}],pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'1:4'}});sh.addRows([['Terra Design İnşaat'],[name+' | '+periodLabel(from,to)],[],heads,...rows]);sh.mergeCells(1,1,1,heads.length);sh.mergeCells(2,1,2,heads.length);sh.getRow(1).font={bold:true,size:16,color:{argb:'FF173D38'}};sh.getRow(2).font={bold:true,size:12};let total=rows.at(-1)?.[0]==='Cəmi';sh.autoFilter={from:{row:4,column:1},to:{row:4+rows.length-(total?1:0),column:heads.length}};sh.columns.forEach((col,i)=>{col.width=name==='Tabel'?(i===0?26:i<=heads.length-5?8.5:15):Math.min(36,Math.max(16,heads[i].length+3,...rows.map(r=>String(r[i]??'').length+2)))});for(let r=4;r<=4+rows.length;r++){let row=sh.getRow(r),isTotal=total&&r===4+rows.length;row.height=r===4?32: name==='Tabel'&&!isTotal?Math.max(48,...rows[r-5].slice(1,-4).map(v=>15*Math.ceil(String(v??'').length/7)+12)):30;for(let c=1;c<=heads.length;c++){let cell=row.getCell(c);cell.alignment={vertical:'middle',wrapText:true};cell.border=Object.fromEntries(['top','left','bottom','right'].map(k=>[k,{style:'thin',color:{argb:'FFCBD5E1'}}]));if(r===4||isTotal){cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:r===4?'FF173D38':'FFE2E8F0'}};cell.font={bold:true,color:{argb:r===4?'FFFFFFFF':'FF172D38'}}}if(r>4&&mon.includes(c-1)&&typeof cell.value==='number')cell.numFmt='#,##0.00 "AZN"';if(name==='Əmək haqqı'&&r>4&&[3,7].includes(c)&&typeof cell.value==='number'&&cell.value!==0)cell.font={bold:true,color:{argb:cell.value<0?'FFB91C1C':'FF15803D'}};if(name==='Tabel'&&r>4&&!isTotal&&c>1&&c<=heads.length-4){let entry=ts.find(t=>t.worker_id===ws[r-5]?.id&&t.work_date===ds[c-2]);let i=ps.findIndex(p=>p.id===entry?.project_id);if(i>=0)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:color(i)}}}}}sh.pageSetup.printArea=`A1:${sh.getRow(4).getCell(heads.length).address.replace(/\d+$/,'')}${4+rows.length}`;}
 add('İşçilər',['Ad, soyad, ata adı','Telefon','İxtisas','Gündəlik tarif','Başlama tarixi','Status','Qeyd'],ws.map(w=>[w.full_name,w.phone,w.specialty,num(w.daily_rate),shortDate(w.start_date),w.active===false?'Passiv':'Aktiv',w.notes]),[3]);add('Obyektlər',['Obyektin adı','Ünvan','Sifarişçi','Telefon','Başlama tarixi','İş növləri','Status','Qeyd'],ps.map(p=>[p.name,p.address,p.client_name,p.phone,shortDate(p.start_date),(p.work_types||[]).join(', '),p.status||(p.active===false?'Tamamlanıb':'Aktiv'),p.notes]));let ts=s.timesheets||[],ds=[],dt=new Date(from+'T00:00:00Z');while(dt.toISOString().slice(0,10)<=to&&ds.length<366){ds.push(dt.toISOString().slice(0,10));dt.setUTCDate(dt.getUTCDate()+1)}let tr=ws.map((w,wi)=>{let rr=ts.filter(r=>r.worker_id===w.id),fr=(s.finance||[])[wi]||[];return [timeText(w),...ds.map(d=>rr.filter(r=>r.work_date===d).map(r=>[pn(r.project_id),dayText(r)].filter(Boolean).join(' · ')).join(' / ')),rr.reduce((a,r)=>a+daysWorked(r),0),rr.reduce((a,r)=>a+earned(r,w),0),num(fr[4])+num(fr[5]),num(fr[6])]});add('Tabel',['İşçi',...ds.map(x=>x.slice(8)+'.'+x.slice(5,7)),'Gün','Əmək haqqı','Ödənilib','Yekun qalıq'],[...tr,['Cəmi',...ds.map(()=>null),...[1,2,3,4].map(j=>tr.reduce((a,r)=>a+num(r[ds.length+j]),0))]],[ds.length+2,ds.length+3,ds.length+4]);for(let [k,n] of [['advances','Avanslar'],['payments','Ödənişlər']])add(n,['Tarix','İşçi','Obyekt','Məbləğ','Qeyd'],(s[k]||[]).map(r=>[shortDate(r.payment_date),wn(r.worker_id),pn(r.project_id),num(r.amount),r.notes]),[3]);let f=s.finance||[];add('Əmək haqqı',fh,[...f,['Cəmi',null,...[2,3,4,5,6].map(i=>f.reduce((a,r)=>a+num(r[i]),0))]],[1,2,3,4,5,6]);add('Əsas maliyyə',businessHeaders,businessExportRows(s.business||[]),[7]);let bytes=await b.xlsx.writeBuffer();let url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));let link=document.createElement('a');link.href=url;link.download='WorkSheet-'+from+'-'+to+'.xlsx';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(e){msg('Excel ixracı alınmadı: '+e.message)}}
@@ -1894,12 +1915,19 @@ if(type==='financial'){
   groups.get(category)[i]+=amount;totals[i]+=amount
  }
  const amounts=([inc,exp])=>[inc/100,exp/100,(inc-exp)/100];
- add('Maliyyə yekunu',['Gəlir','Xərc','Balans'],[amounts(totals)],[0,1,2]);
+ addBalance918();
+
+
  const rows=[...groups].sort(([a],[b])=>a.localeCompare(b,'az')).map(([name,pair])=>[name,...amounts(pair)]);
  add('Kateqoriyalar üzrə',['Kateqoriya','Gəlir','Xərc','Balans'],[...rows,['Cəmi',...amounts(totals)]],[1,2,3]);
  add('Əməliyyatlar',businessHeaders,businessExportRows([...d.br].sort((a,b)=>b.date.localeCompare(a.date))),[7])
 }
-if(show('finance')){let income=d.br.filter(r=>r.type==='income').reduce((a,r)=>a+num(r.amount),0),expenses=d.br.filter(r=>r.type==='expense').reduce((a,r)=>a+num(r.amount),0);add('Maliyyə yekunu',['Gəlir','Xərc','Balans'],[[income,expenses,income-expenses]],[0,1,2]);add('Gəlir və xərclər',businessHeaders,businessExportRows(s.previewPreserveOrder?d.br:[...d.br].sort((a,b)=>b.date.localeCompare(a.date))),[7])}
+function addBalance918(){
+ const {opening,income,cost,balance}=reportBalance918(s,pid,d.br)
+ if(opening===null)return add('Maliyyə yekunu',['Gəlir','Xərc','Dövr qalığı'],[[income/100,cost/100,balance/100]],[0,1,2])
+ add('Maliyyə yekunu',['Əvvəlki qalıq','Gəlir','Xərc','Dövr qalığı','Balans'],[[opening/100,income/100,cost/100,(income-cost)/100,balance/100]],[0,1,2,3,4])
+}
+if(show('finance')){addBalance918();add('Gəlir və xərclər',businessHeaders,businessExportRows(s.previewPreserveOrder?d.br:[...d.br].sort((a,b)=>b.date.localeCompare(a.date))),[7])}
 if(type==='object'){let order=t=>t.name==='Obyektin yekunu'?0:t.name==='Əmək haqqı'?1:t.name.startsWith('Tabel')?2:3;out.sort((a,b)=>order(a)-order(b))}
 if(['financial','finance','all'].includes(type)&&Array.isArray(s.business)&&s.expensesReady!==false){
  const days=expenseDays913(d.br.filter(r=>r.date>=from&&r.date<=to))
@@ -2096,15 +2124,9 @@ function showReport(s,from,to,type,pid,ids=null,mode='pdf',action=null){
      rows:[...(adv?.rows||[]).map(r=>[...r.slice(0,3),'İşçiyə avans',...r.slice(3)]),...(pay?.rows||[]).map(r=>[...r.slice(0,3),'Ödəniş',...r.slice(3)])]}
     const ready=Array.isArray(s.business)&&s.expensesReady!==false
     const rr=ready?s.business.filter(r=>projectMatch(r,pid)&&r.date>=from&&r.date<=to):[]
-    let advance=0,income=0,cost=0
-    for(const r of rr){
-     const c=Math.round(num(r.amount)*100)
-     if(r.type==='expense')cost+=c
-     if(r.type==='income'){income+=c;if(r.category==='Avans')advance+=c}
-    }
+    const {opening,advance,income,cost,balance}=reportBalance918(s,pid,rr)
     const fmt=c=>(c/100).toFixed(2).replace('.',',')+' ₼'
-    const balance=income-cost
-    const cards=[['Avans',fmt(advance),'#11634f'],['Xərclər',fmt(cost),'#a3323c'],['Balans',fmt(balance),balance<0?'#a3323c':'#144864',income!==advance?'O cümlədən digər gəlirlər  '+fmt(income-advance):'']]
+    const cards=[['Avans',fmt(advance),'#11634f',income!==advance?'Əlavə gəlir  '+fmt(income-advance):''],['Xərclər',fmt(cost),'#a3323c'],[opening===null?'Dövr qalığı':'Balans',fmt(balance),balance<0?'#a3323c':'#144864',opening===null?'':'Əvvəlki qalıq  '+fmt(opening)]]
     const costs=tables.filter(t=>t.costTable)
     const summary=pick('Obyektlər üzrə yekun')||{name:'Obyektlər üzrə yekun',heads:['Obyekt','Yekun xərc (₼)'],moneyCols:[1],rows:[[s.projects?.find(p=>String(p.id)===String(pid))?.name||'Obyekt seçilməyib',cost/100]]}
     tables=[...tables.filter(t=>t.name.startsWith('Tabel')),{cards,ready},payments,...(ready?[summary,...costs]:[])]
@@ -2730,7 +2752,7 @@ async function paint91(){
  try{q=await pending91(u)}catch{$('status91').textContent='Cihaz yaddaşı əlçatan deyil';return}
  if(u!==uid91())return
  const bad=q.filter(x=>x.err).length
- $('status91').textContent=['9.1.7',offline91?'🔴 İnternet yoxdur':sync91?'🟠 Göndərilir':'🟢 Onlayn',q.length?'Növbədə '+q.length:'',bad?'Yoxla '+bad:'',notice91||(!installed91?'Oflayn rejim hazır deyil':!saved91?'Məlumat gözlənilir':offline91?'Son nüsxə '+new Date(saved91).toLocaleString('az-AZ'):'Oflayn hazır')].filter(Boolean).join(' · ')
+ $('status91').textContent=['9.1.8',offline91?'🔴 İnternet yoxdur':sync91?'🟠 Göndərilir':'🟢 Onlayn',q.length?'Növbədə '+q.length:'',bad?'Yoxla '+bad:'',notice91||(!installed91?'Oflayn rejim hazır deyil':!saved91?'Məlumat gözlənilir':offline91?'Son nüsxə '+new Date(saved91).toLocaleString('az-AZ'):'Oflayn hazır')].filter(Boolean).join(' · ')
  $('sync91').disabled=sync91||!navigator.onLine
  if(q.length)el('p','Növbədəki qeydlər təsdiqlənənədək yekunlara daxil edilmir.',lines91)
  for(const x of q){
