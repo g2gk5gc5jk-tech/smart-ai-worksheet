@@ -1125,7 +1125,7 @@ html[data-theme=dark] #filters .balance-zero{color:#66b3ff}
 .finance-day>summary small{font-size:14px;opacity:.82;font-weight:400}
 .finance-day>summary span:last-child{text-align:right;font-size:20px;max-width:46vw;font-variant-numeric:tabular-nums}
 @media(max-width:360px){.finance-day>summary,.finance-day>summary span:last-child{font-size:16px}}
-</style><header><h1>TERRA 9.1.10 · Dizayn və İnşaat</h1><div id="date"></div></header><main><form id="login" hidden><h2>Sistemə giriş</h2><p>Giriş linki üçün şifrəni boş saxlayın. Şifrəniz varsa, onunla daxil ola bilərsiniz.</p><label>E-poçt<input id="email" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label><label>Şifrə (istəyə görə)<input type="password" autocomplete="current-password" id="pass9"></label><button type="submit" id="sendLink">Giriş linki göndər</button><small class="login-hint">Hesab bu brauzerdə yadda saxlanacaq. Yalnız şəxsi və etibarlı cihazdan istifadə edin.</small></form><p id="loginStatus" role="status" aria-live="polite">Giriş yoxlanılır…</p><style>
+</style><header><h1>TERRA 9.1.11 · Dizayn və İnşaat</h1><div id="date"></div></header><main><form id="login" hidden><h2>Sistemə giriş</h2><p>Giriş linki üçün şifrəni boş saxlayın. Şifrəniz varsa, onunla daxil ola bilərsiniz.</p><label>E-poçt<input id="email" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label><label>Şifrə (istəyə görə)<input type="password" autocomplete="current-password" id="pass9"></label><button type="submit" id="sendLink">Giriş linki göndər</button><small class="login-hint">Hesab bu brauzerdə yadda saxlanacaq. Yalnız şəxsi və etibarlı cihazdan istifadə edin.</small></form><p id="loginStatus" role="status" aria-live="polite">Giriş yoxlanılır…</p><style>
 #bar91{font-size:15px;line-height:1.45;background:#123931;color:#fff;border-radius:12px;margin:10px 0;padding:10px 14px;overflow-wrap:anywhere}
 #bar91 summary{cursor:pointer;font-weight:650}#bar91 button{font-size:16px;margin:6px 6px 0 0}#lines91 section{padding:10px;background:#203e39}
 @media print{#bar91{display:none}}
@@ -1903,6 +1903,13 @@ if(type==='projects'||(type==='all'&&Array.isArray(s.business)&&s.expensesReady!
   const g=group(r)
   g.labor+=Math.round(amount*100)
   g.entries.push({date:r.work_date,type:'expense',amount,category:'İşçilik',notes:(w?.full_name||'İşçi')+' · '+fmtDays(daysWorked(r))+' gün'})
+ }
+ // Keep archived and explicitly selected reports intact.
+ if(pid==='all'&&!s.archive919){
+  for(const p of d.ps){
+   const id=String(p.id),g=groups.get(id)
+   if(completed910(p)&&g?.other===0&&g.labor===0)groups.delete(id)
+  }
  }
  const list=[...groups].sort(([a,x],[b,y])=>!a?1:!b?-1:x.name.localeCompare(y.name,'az'))
  const allCosts=list.flatMap(([,g])=>g.entries)
@@ -2775,7 +2782,7 @@ async function paint91(){
  try{q=await pending91(u)}catch{$('status91').textContent='Cihaz yaddaşı əlçatan deyil';return}
  if(u!==uid91())return
  const bad=q.filter(x=>x.err).length
- $('status91').textContent=['9.1.10',offline91?'🔴 İnternet yoxdur':sync91?'🟠 Göndərilir':'🟢 Onlayn',q.length?'Növbədə '+q.length:'',bad?'Yoxla '+bad:'',notice91||(!installed91?'Oflayn rejim hazır deyil':!saved91?'Məlumat gözlənilir':offline91?'Son nüsxə '+new Date(saved91).toLocaleString('az-AZ'):'Oflayn hazır')].filter(Boolean).join(' · ')
+ $('status91').textContent=['9.1.11',offline91?'🔴 İnternet yoxdur':sync91?'🟠 Göndərilir':'🟢 Onlayn',q.length?'Növbədə '+q.length:'',bad?'Yoxla '+bad:'',notice91||(!installed91?'Oflayn rejim hazır deyil':!saved91?'Məlumat gözlənilir':offline91?'Son nüsxə '+new Date(saved91).toLocaleString('az-AZ'):'Oflayn hazır')].filter(Boolean).join(' · ')
  $('sync91').disabled=sync91||!navigator.onLine
  if(q.length)el('p','Növbədəki qeydlər təsdiqlənənədək yekunlara daxil edilmir.',lines91)
  for(const x of q){
