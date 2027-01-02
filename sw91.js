@@ -1,5 +1,5 @@
-const cache='terra-91-shell-12', page='worksheet-v9.1.html'
-const files=[page,'terra91.webmanifest','terra91-192.png','terra91-512.png'].map(f=>new URL(f,self.location.href).href)
+const cache='terra-91-shell-13', page='worksheet-v9.1.html'
+const files=[page,'exports912.js','terra91.webmanifest','terra91-192.png','terra91-512.png'].map(f=>new URL(f,self.location.href).href)
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(cache)
  await c.addAll(files.map(url=>new Request(url,{cache:'reload'})))
