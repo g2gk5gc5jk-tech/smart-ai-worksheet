@@ -1,4 +1,4 @@
-const cache='terra-91-shell-9', page='worksheet-v9.1.html'
+const cache='terra-91-shell-10', page='worksheet-v9.1.html'
 const files=[page,'terra91.webmanifest','terra91-192.png','terra91-512.png'].map(f=>new URL(f,self.location.href).href)
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(cache)
